@@ -22,6 +22,10 @@ const updateStatusSchema = z.object({
     status: z.enum(["OPEN", "IN_PROGRESS", "RESOLVED", "CLOSED"])
 });
 
+const mergeTicketSchema = z.object({
+    targetTicketId: z.string().uuid()
+});
+
 // -------------------- ALLOWED STATUS TRANSITIONS --------------------
 
 const allowedTransitions: Record<string, string[]> = {
@@ -237,6 +241,198 @@ router.patch("/:ticketId/status", async (req: AuthRequest, res) => {
     }
 });
 
+// -------------------- MERGE DUPLICATE TICKET --------------------
+
+router.post("/:ticketId/merge", async (req: AuthRequest, res) => {
+    try {
+        const duplicateTicketId = req.params.ticketId;
+
+        if (typeof duplicateTicketId !== "string") {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid duplicate ticket ID"
+            });
+        }
+
+        const result = mergeTicketSchema.safeParse(req.body);
+
+        if (!result.success) {
+            return res.status(400).json({
+                success: false,
+                message: "Valid target ticket ID is required"
+            });
+        }
+
+        const { targetTicketId } = result.data;
+        const organisationId = req.organisationId!;
+        const actorId = req.user!.userId;
+
+        if (duplicateTicketId === targetTicketId) {
+            return res.status(400).json({
+                success: false,
+                message: "A ticket cannot be merged into itself"
+            });
+        }
+
+        const membership = await prisma.membership.findUnique({
+            where: {
+                userId_organisationId: {
+                    userId: actorId,
+                    organisationId
+                }
+            }
+        });
+
+        if (!membership) {
+            return res.status(403).json({
+                success: false,
+                message: "You are not a member of this organisation"
+            });
+        }
+
+        const [duplicateTicket, targetTicket] = await Promise.all([
+            prisma.ticket.findFirst({
+                where: {
+                    id: duplicateTicketId,
+                    organisationId
+                }
+            }),
+            prisma.ticket.findFirst({
+                where: {
+                    id: targetTicketId,
+                    organisationId
+                }
+            })
+        ]);
+
+        if (!duplicateTicket || !targetTicket) {
+            return res.status(404).json({
+                success: false,
+                message: "One or both tickets were not found"
+            });
+        }
+
+        const mergeResult = await prisma.$transaction(async (tx) => {
+
+            // Prevent merging the same duplicate ticket again
+            const existingMerge = await tx.ticketMerge.findUnique({
+                where: {
+                    duplicateTicketId
+                }
+            });
+
+            if (existingMerge) {
+                throw new Error("TICKET_ALREADY_MERGED");
+            }
+
+            // Close the duplicate ticket first
+            const updated = await tx.ticket.updateMany({
+                where: {
+                    id: duplicateTicketId,
+                    organisationId,
+                    status: duplicateTicket.status
+                },
+                data: {
+                    status: "CLOSED"
+                }
+            });
+
+            if (updated.count !== 1) {
+                throw new Error("MERGE_CONFLICT");
+            }
+
+            // Record the merge-related status change
+            if (duplicateTicket.status !== "CLOSED") {
+                await tx.ticketEvent.create({
+                    data: {
+                        ticketId: duplicateTicketId,
+                        organisationId,
+                        fromStatus: duplicateTicket.status,
+                        toStatus: "CLOSED",
+                        actorId
+                    }
+                });
+            }
+
+            // Transfer comments to the original ticket
+            await tx.comment.updateMany({
+                where: {
+                    ticketId: duplicateTicketId,
+                    organisationId
+                },
+                data: {
+                    ticketId: targetTicketId
+                }
+            });
+
+            // Get watchers of the duplicate ticket
+            const duplicateWatchers = await tx.ticketWatcher.findMany({
+                where: {
+                    ticketId: duplicateTicketId,
+                    organisationId
+                }
+            });
+
+            // Transfer watchers without creating duplicates
+            await tx.ticketWatcher.createMany({
+                data: duplicateWatchers.map((watcher) => ({
+                    ticketId: targetTicketId,
+                    organisationId,
+                    userId: watcher.userId
+                })),
+                skipDuplicates: true
+            });
+
+            // Remove old watcher records
+            await tx.ticketWatcher.deleteMany({
+                where: {
+                    ticketId: duplicateTicketId,
+                    organisationId
+                }
+            });
+
+            // Create merge audit record
+            const mergeRecord = await tx.ticketMerge.create({
+                data: {
+                    duplicateTicketId,
+                    targetTicketId,
+                    organisationId,
+                    actorId
+                }
+            });
+
+            return mergeRecord;
+        });
+        return res.status(200).json({
+            success: true,
+            message: "Duplicate ticket merged successfully",
+            merge: mergeResult
+        });
+
+    } catch (error) {
+
+        if (error instanceof Error && error.message === "TICKET_ALREADY_MERGED") {
+            return res.status(409).json({
+                success: false,
+                message: "This ticket has already been merged"
+            });
+        }
+
+        if (error instanceof Error && error.message === "MERGE_CONFLICT") {
+            return res.status(409).json({
+                success: false,
+                message: "Ticket was modified concurrently. Please refresh."
+            });
+        }
+
+        console.error("Merge ticket error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Failed to merge tickets"
+        });
+    }
+});
 // -------------------- GET ALL TICKETS --------------------
 
 router.get("/", async (req: AuthRequest, res) => {

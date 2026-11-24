@@ -7,6 +7,8 @@ import generalLimiter from "./Middlewares/rateLimit.middleware.js";
 import helmet from "helmet";
 import ticketRoutes from "./Routes/ticket.routes.js";
 import assignmentRoutes from "./Routes/assignment.routes.js";
+import commentRoutes from "./Routes/comment.routes.js";
+import watcherRoutes from "./Routes/watcher.routes.js";
 
 dotenv.config();
 
@@ -33,5 +35,7 @@ app.use("/api/v1", healthRoutes);
 app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/tickets", ticketRoutes);
 app.use("/api/v1/assignments", assignmentRoutes);
+app.use("/api/v1/comments", commentRoutes);
+app.use("/api/v1/watchers", watcherRoutes);
 
 export default app;

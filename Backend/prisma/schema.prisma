@@ -27,9 +27,12 @@ model User {
   updatedAt    DateTime @updatedAt
 
   memberships     Membership[]
-  createdTickets  Ticket[]      @relation("TicketCreator")
-  assignedTickets Ticket[]      @relation("TicketAssignee")
+  createdTickets  Ticket[]        @relation("TicketCreator")
+  assignedTickets Ticket[]        @relation("TicketAssignee")
   ticketEvents    TicketEvent[]
+  comments        Comment[]
+  watchingTickets TicketWatcher[]
+  mergeActions TicketMerge[]
 }
 
 model Membership {
@@ -70,11 +73,15 @@ model Ticket {
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
-  organisation Organisation  @relation(fields: [organisationId], references: [id])
-  room         Room          @relation(fields: [roomId, organisationId], references: [id, organisationId])
-  createdBy    User          @relation("TicketCreator", fields: [createdById], references: [id])
-  assignedTo   User?         @relation("TicketAssignee", fields: [assignedToId], references: [id])
+  organisation Organisation    @relation(fields: [organisationId], references: [id])
+  room         Room            @relation(fields: [roomId, organisationId], references: [id, organisationId])
+  createdBy    User            @relation("TicketCreator", fields: [createdById], references: [id])
+  assignedTo   User?           @relation("TicketAssignee", fields: [assignedToId], references: [id])
   events       TicketEvent[]
+  comments     Comment[]
+  watchers     TicketWatcher[]
+  mergesAsDuplicate TicketMerge[] @relation("DuplicateTicket")
+mergesAsTarget    TicketMerge[] @relation("TargetTicket")
 
   @@unique([id, organisationId])
   @@index([organisationId])
@@ -92,4 +99,49 @@ model TicketEvent {
 
   ticket Ticket @relation(fields: [ticketId, organisationId], references: [id, organisationId])
   actor  User   @relation(fields: [actorId], references: [id])
+}
+
+model Comment {
+  id             String   @id @default(uuid())
+  content        String
+  ticketId       String
+  organisationId String
+  authorId       String
+  createdAt      DateTime @default(now())
+
+  ticket Ticket @relation(fields: [ticketId, organisationId], references: [id, organisationId])
+  author User   @relation(fields: [authorId], references: [id])
+
+  @@index([ticketId])
+  @@index([organisationId])
+}
+
+model TicketWatcher {
+  id             String   @id @default(uuid())
+  ticketId       String
+  organisationId String
+  userId         String
+  createdAt      DateTime @default(now())
+
+  ticket Ticket @relation(fields: [ticketId, organisationId], references: [id, organisationId])
+  user   User   @relation(fields: [userId], references: [id])
+
+  @@unique([ticketId, organisationId, userId])
+  @@index([organisationId])
+}
+
+model TicketMerge {
+  id                String   @id @default(uuid())
+  duplicateTicketId String   @unique
+  targetTicketId    String
+  organisationId    String
+  actorId           String
+  createdAt         DateTime @default(now())
+
+  duplicateTicket Ticket @relation("DuplicateTicket", fields: [duplicateTicketId], references: [id])
+  targetTicket    Ticket @relation("TargetTicket", fields: [targetTicketId], references: [id])
+  actor           User   @relation(fields: [actorId], references: [id])
+
+  @@index([targetTicketId])
+  @@index([organisationId])
 }
