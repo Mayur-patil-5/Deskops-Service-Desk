@@ -1,3 +1,4 @@
+import "./attachment.worker.js";
 import app from "./server.js";
 
 const PORT = process.env.PORT || 8000;

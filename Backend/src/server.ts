@@ -9,6 +9,7 @@ import ticketRoutes from "./Routes/ticket.routes.js";
 import assignmentRoutes from "./Routes/assignment.routes.js";
 import commentRoutes from "./Routes/comment.routes.js";
 import watcherRoutes from "./Routes/watcher.routes.js";
+import attachmentRoutes from "./Routes/attachment.routes.js";
 
 dotenv.config();
 
@@ -37,5 +38,6 @@ app.use("/api/v1/tickets", ticketRoutes);
 app.use("/api/v1/assignments", assignmentRoutes);
 app.use("/api/v1/comments", commentRoutes);
 app.use("/api/v1/watchers", watcherRoutes);
+app.use("/api/v1", attachmentRoutes);
 
 export default app;
