@@ -434,12 +434,21 @@ router.post("/:ticketId/merge", async (req: AuthRequest, res) => {
     }
 });
 // -------------------- GET ALL TICKETS --------------------
+// -------------------- GET ALL TICKETS --------------------
 
 router.get("/", async (req: AuthRequest, res) => {
     try {
         const tickets = await prisma.ticket.findMany({
             where: {
                 organisationId: req.organisationId!
+            },
+            include: {
+                room: {
+                    select: {
+                        id: true,
+                        name: true
+                    }
+                }
             },
             orderBy: {
                 createdAt: "desc"

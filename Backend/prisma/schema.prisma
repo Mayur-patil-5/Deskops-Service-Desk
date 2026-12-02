@@ -15,6 +15,9 @@ model Organisation {
 
   memberships Membership[]
   rooms       Room[]
+  inboundEmail String? @unique
+  inboundServiceUserId String?
+  inboundRoomId String?
   tickets     Ticket[]
   attachments Attachment[]
 }
@@ -65,9 +68,11 @@ model Room {
 
 model Ticket {
   id             String   @id @default(uuid())
+  emailReplyToken String @unique @default(uuid())
   title          String
   description    String
   status         String   @default("OPEN")
+  priority String @default("MEDIUM")
   organisationId String
   roomId         String
   createdById    String
@@ -107,6 +112,7 @@ model TicketEvent {
 model Comment {
   id             String   @id @default(uuid())
   content        String
+  isPublic Boolean @default(true)
   ticketId       String
   organisationId String
   authorId       String
@@ -171,4 +177,14 @@ model Attachment {
 
   @@index([ticketId, organisationId])
   @@index([organisationId])
+}
+model InboundEmailMessage {
+  id             String   @id @default(uuid())
+  messageId      String   @unique
+  organisationId String
+  ticketId       String?
+  createdAt      DateTime @default(now())
+
+  @@index([organisationId])
+  @@index([ticketId])
 }

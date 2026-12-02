@@ -1,0 +1,174 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Organisation {
+  id        String   @id @default(uuid())
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  memberships Membership[]
+  rooms       Room[]
+  tickets     Ticket[]
+  attachments Attachment[]
+}
+
+model User {
+  id           String   @id @default(uuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  memberships     Membership[]
+  createdTickets  Ticket[]        @relation("TicketCreator")
+  assignedTickets Ticket[]        @relation("TicketAssignee")
+  ticketEvents    TicketEvent[]
+  comments        Comment[]
+  watchingTickets TicketWatcher[]
+  mergeActions TicketMerge[]
+  uploadedAttachments Attachment[]
+}
+
+model Membership {
+  id             String   @id @default(uuid())
+  userId         String
+  organisationId String
+  role           String
+  createdAt      DateTime @default(now())
+
+  user         User         @relation(fields: [userId], references: [id])
+  organisation Organisation @relation(fields: [organisationId], references: [id])
+
+  @@unique([userId, organisationId])
+}
+
+model Room {
+  id             String   @id @default(uuid())
+  name           String
+  organisationId String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organisation Organisation @relation(fields: [organisationId], references: [id])
+  tickets      Ticket[]
+
+  @@unique([id, organisationId])
+}
+
+model Ticket {
+  id             String   @id @default(uuid())
+  title          String
+  description    String
+  status         String   @default("OPEN")
+  organisationId String
+  roomId         String
+  createdById    String
+  assignedToId   String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organisation Organisation    @relation(fields: [organisationId], references: [id])
+  room         Room            @relation(fields: [roomId, organisationId], references: [id, organisationId])
+  createdBy    User            @relation("TicketCreator", fields: [createdById], references: [id])
+  assignedTo   User?           @relation("TicketAssignee", fields: [assignedToId], references: [id])
+  events       TicketEvent[]
+  comments     Comment[]
+  watchers     TicketWatcher[]
+  mergesAsDuplicate TicketMerge[] @relation("DuplicateTicket")
+mergesAsTarget    TicketMerge[] @relation("TargetTicket")
+attachments Attachment[]
+
+  @@unique([id, organisationId])
+  @@index([organisationId])
+  @@index([roomId, status])
+}
+
+model TicketEvent {
+  id             String   @id @default(uuid())
+  ticketId       String
+  fromStatus     String?
+  toStatus       String
+  actorId        String
+  createdAt      DateTime @default(now())
+  organisationId String
+
+  ticket Ticket @relation(fields: [ticketId, organisationId], references: [id, organisationId])
+  actor  User   @relation(fields: [actorId], references: [id])
+}
+
+model Comment {
+  id             String   @id @default(uuid())
+  content        String
+  ticketId       String
+  organisationId String
+  authorId       String
+  createdAt      DateTime @default(now())
+
+  ticket Ticket @relation(fields: [ticketId, organisationId], references: [id, organisationId])
+  author User   @relation(fields: [authorId], references: [id])
+
+  @@index([ticketId])
+  @@index([organisationId])
+}
+
+model TicketWatcher {
+  id             String   @id @default(uuid())
+  ticketId       String
+  organisationId String
+  userId         String
+  createdAt      DateTime @default(now())
+
+  ticket Ticket @relation(fields: [ticketId, organisationId], references: [id, organisationId])
+  user   User   @relation(fields: [userId], references: [id])
+
+  @@unique([ticketId, organisationId, userId])
+  @@index([organisationId])
+}
+
+model TicketMerge {
+  id                String   @id @default(uuid())
+  duplicateTicketId String   @unique
+  targetTicketId    String
+  organisationId    String
+  actorId           String
+  createdAt         DateTime @default(now())
+
+  duplicateTicket Ticket @relation("DuplicateTicket", fields: [duplicateTicketId], references: [id])
+  targetTicket    Ticket @relation("TargetTicket", fields: [targetTicketId], references: [id])
+  actor           User   @relation(fields: [actorId], references: [id])
+
+  @@index([targetTicketId])
+  @@index([organisationId])
+}
+
+model Attachment {
+  id             String   @id @default(uuid())
+  ticketId       String
+  organisationId String
+  uploadedById   String
+
+  fileName       String
+  mimeType       String
+  size           Int
+  s3Key          String   @unique
+  thumbnailKey   String?
+  status         String   @default("PENDING")
+
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  ticket       Ticket       @relation(fields: [ticketId, organisationId], references: [id, organisationId])
+  organisation Organisation @relation(fields: [organisationId], references: [id])
+  uploadedBy   User         @relation(fields: [uploadedById], references: [id])
+
+  @@index([ticketId, organisationId])
+  @@index([organisationId])
+}

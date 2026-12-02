@@ -10,6 +10,8 @@ import assignmentRoutes from "./Routes/assignment.routes.js";
 import commentRoutes from "./Routes/comment.routes.js";
 import watcherRoutes from "./Routes/watcher.routes.js";
 import attachmentRoutes from "./Routes/attachment.routes.js";
+import emailWebhookRoutes from "./Routes/email-webhook.routes.js";
+import roomRoutes from "./Routes/room.routes.js";
 
 dotenv.config();
 
@@ -38,6 +40,8 @@ app.use("/api/v1/tickets", ticketRoutes);
 app.use("/api/v1/assignments", assignmentRoutes);
 app.use("/api/v1/comments", commentRoutes);
 app.use("/api/v1/watchers", watcherRoutes);
+app.use("/api/v1/email-webhook", emailWebhookRoutes);
 app.use("/api/v1", attachmentRoutes);
+app.use("/api/v1/rooms", roomRoutes);
 
 export default app;
