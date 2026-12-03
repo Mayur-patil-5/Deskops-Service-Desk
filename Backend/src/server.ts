@@ -12,10 +12,40 @@ import watcherRoutes from "./Routes/watcher.routes.js";
 import attachmentRoutes from "./Routes/attachment.routes.js";
 import emailWebhookRoutes from "./Routes/email-webhook.routes.js";
 import roomRoutes from "./Routes/room.routes.js";
-
+import swaggerUi from "swagger-ui-express";
+import swaggerJsdoc from "swagger-jsdoc";
+import type { Request, Response, NextFunction } from "express";
 dotenv.config();
 
 const app = express();
+const swaggerOptions = {
+    definition: {
+        openapi: "3.0.0",
+        info: {
+            title: "DeskOps Service Desk API",
+            version: "1.0.0",
+            description: "API documentation for DeskOps Service Desk"
+        },
+        servers: [
+            {
+                url: "https://deskops-api.onrender.com",
+                description: "Production server"
+            }
+        ],
+        components: {
+            securitySchemes: {
+                bearerAuth: {
+                    type: "http",
+                    scheme: "bearer",
+                    bearerFormat: "JWT"
+                }
+            }
+        }
+    },
+    apis: ["./src/**/*.ts"]
+};
+
+const swaggerSpec = swaggerJsdoc(swaggerOptions);
 
 app.use(helmet());
 
@@ -38,6 +68,16 @@ app.use(cors({
 }));
 
 app.use(express.json());
+
+app.use(
+    "/docs",
+    (req: Request, res: Response, next: NextFunction) => {
+        res.removeHeader("Content-Security-Policy");
+        next();
+    },
+    swaggerUi.serve,
+    swaggerUi.setup(swaggerSpec)
+);
 
 app.use("/api/v1", generalLimiter);
 

@@ -6,12 +6,42 @@ import type { AuthRequest } from "../Middlewares/auth.middleware.js";
 
 const router = express.Router();
 
+
+/**
+ * @openapi
+ * /api/v1/health:
+ *   get:
+ *     summary: Check API health
+ *     tags:
+ *       - Health
+ *     responses:
+ *       200:
+ *         description: API is healthy
+ */
+
+
 router.get("/health", (req, res) => {
     res.status(200).json({
         success: true,
         message: "DeskOps API is healthy"
     });
 });
+
+
+
+/**
+ * @openapi
+ * /api/v1/db-test:
+ *   get:
+ *     summary: Check database connection
+ *     tags:
+ *       - Health
+ *     responses:
+ *       200:
+ *         description: Database connected successfully
+ *       500:
+ *         description: Database connection failed
+ */
 
 // Test Neon database connection
 router.get("/db-test", async (req, res) => {
@@ -33,6 +63,28 @@ router.get("/db-test", async (req, res) => {
         });
     }
 });
+
+
+
+/**
+ * @openapi
+ * /api/v1/my-organisation:
+ *   get:
+ *     summary: Get current organisation details
+ *     tags:
+ *       - Organisation
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Organisation details retrieved
+ *       401:
+ *         description: Unauthorized
+ *       404:
+ *         description: Organisation not found
+ *       500:
+ *         description: Internal server error
+ */
 
 // Get current organisation details
 router.get(

@@ -14,6 +14,51 @@ const watcherSchema = z.object({
     userId: z.string().uuid()
 });
 
+/**
+ * @openapi
+ * /api/v1/watchers/{ticketId}:
+ *   post:
+ *     summary: Add a watcher to a ticket
+ *     tags:
+ *       - Watchers
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: ticketId
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *         description: ID of the ticket
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - userId
+ *             properties:
+ *               userId:
+ *                 type: string
+ *                 format: uuid
+ *                 description: ID of the organisation member to add as watcher
+ *     responses:
+ *       200:
+ *         description: Watcher added successfully
+ *       400:
+ *         description: Invalid watcher details or user is not an organisation member
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Requester is not a member of this organisation
+ *       404:
+ *         description: Ticket not found
+ *       500:
+ *         description: Failed to add watcher
+ */
+
 // Add a watcher to a ticket
 router.post("/:ticketId", async (req: AuthRequest, res) => {
     try {
@@ -119,6 +164,36 @@ router.post("/:ticketId", async (req: AuthRequest, res) => {
         });
     }
 });
+
+/**
+ * @openapi
+ * /api/v1/watchers/{ticketId}:
+ *   get:
+ *     summary: Get all watchers of a ticket
+ *     tags:
+ *       - Watchers
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: ticketId
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *         description: ID of the ticket
+ *     responses:
+ *       200:
+ *         description: Watchers fetched successfully
+ *       400:
+ *         description: Invalid ticket ID
+ *       401:
+ *         description: Unauthorized
+ *       404:
+ *         description: Ticket not found
+ *       500:
+ *         description: Failed to fetch watchers
+ */
 
 // Get watchers of a ticket
 router.get("/:ticketId", async (req: AuthRequest, res) => {

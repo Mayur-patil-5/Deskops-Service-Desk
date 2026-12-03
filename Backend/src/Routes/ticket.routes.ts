@@ -35,6 +35,52 @@ const allowedTransitions: Record<string, string[]> = {
     CLOSED: []
 };
 
+
+/**
+ * @openapi
+ * /api/v1/tickets:
+ *   post:
+ *     summary: Create a new ticket
+ *     tags:
+ *       - Tickets
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - title
+ *               - description
+ *               - roomId
+ *             properties:
+ *               title:
+ *                 type: string
+ *                 example: AC not working
+ *               description:
+ *                 type: string
+ *                 example: AC stopped working in room 101
+ *               roomId:
+ *                 type: string
+ *                 format: uuid
+ *     responses:
+ *       201:
+ *         description: Ticket created successfully
+ *       400:
+ *         description: Invalid ticket details
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Organisation membership required
+ *       404:
+ *         description: Room not found
+ *       409:
+ *         description: Room already has an active ticket
+ *       500:
+ *         description: Failed to create ticket
+ */
 // -------------------- CREATE TICKET --------------------
 
 router.post("/", async (req: AuthRequest, res) => {
@@ -116,7 +162,51 @@ router.post("/", async (req: AuthRequest, res) => {
 });
 
 // -------------------- UPDATE TICKET STATUS --------------------
-
+/**
+ * @openapi
+ * /api/v1/tickets/{ticketId}/status:
+ *   patch:
+ *     summary: Update ticket status
+ *     tags:
+ *       - Tickets
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: ticketId
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - status
+ *             properties:
+ *               status:
+ *                 type: string
+ *                 enum: [OPEN, IN_PROGRESS, RESOLVED, CLOSED]
+ *                 example: IN_PROGRESS
+ *     responses:
+ *       200:
+ *         description: Ticket status updated
+ *       400:
+ *         description: Invalid status or transition
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Organisation membership required
+ *       404:
+ *         description: Ticket not found
+ *       409:
+ *         description: Concurrent status conflict
+ *       500:
+ *         description: Failed to update ticket
+ */
 router.patch("/:ticketId/status", async (req: AuthRequest, res) => {
     try {
         const ticketId = req.params.ticketId;
@@ -242,7 +332,51 @@ router.patch("/:ticketId/status", async (req: AuthRequest, res) => {
 });
 
 // -------------------- MERGE DUPLICATE TICKET --------------------
-
+/**
+ * @openapi
+ * /api/v1/tickets/{ticketId}/merge:
+ *   post:
+ *     summary: Merge a duplicate ticket into another ticket
+ *     tags:
+ *       - Tickets
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: ticketId
+ *         required: true
+ *         description: ID of the duplicate ticket
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - targetTicketId
+ *             properties:
+ *               targetTicketId:
+ *                 type: string
+ *                 format: uuid
+ *     responses:
+ *       200:
+ *         description: Duplicate ticket merged successfully
+ *       400:
+ *         description: Invalid merge request
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Organisation membership required
+ *       404:
+ *         description: One or both tickets not found
+ *       409:
+ *         description: Ticket already merged or concurrent conflict
+ *       500:
+ *         description: Failed to merge tickets
+ */
 router.post("/:ticketId/merge", async (req: AuthRequest, res) => {
     try {
         const duplicateTicketId = req.params.ticketId;
@@ -435,7 +569,23 @@ router.post("/:ticketId/merge", async (req: AuthRequest, res) => {
 });
 // -------------------- GET ALL TICKETS --------------------
 // -------------------- GET ALL TICKETS --------------------
-
+/**
+ * @openapi
+ * /api/v1/tickets:
+ *   get:
+ *     summary: Get all tickets for the current organisation
+ *     tags:
+ *       - Tickets
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Tickets retrieved successfully
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Failed to fetch tickets
+ */
 router.get("/", async (req: AuthRequest, res) => {
     try {
         const tickets = await prisma.ticket.findMany({
@@ -471,7 +621,34 @@ router.get("/", async (req: AuthRequest, res) => {
 });
 
 // -------------------- GET ONE TICKET --------------------
-
+/**
+ * @openapi
+ * /api/v1/tickets/{ticketId}:
+ *   get:
+ *     summary: Get a single ticket with its event history
+ *     tags:
+ *       - Tickets
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: ticketId
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *     responses:
+ *       200:
+ *         description: Ticket retrieved successfully
+ *       400:
+ *         description: Invalid ticket ID
+ *       401:
+ *         description: Unauthorized
+ *       404:
+ *         description: Ticket not found
+ *       500:
+ *         description: Failed to fetch ticket
+ */
 router.get("/:ticketId", async (req: AuthRequest, res) => {
     const ticketId = req.params.ticketId;
 

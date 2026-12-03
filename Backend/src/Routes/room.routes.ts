@@ -8,6 +8,42 @@ const router = express.Router();
 
 router.use(authMiddleware, tenantMiddleware);
 
+/**
+ * @openapi
+ * /api/v1/rooms:
+ *   get:
+ *     summary: Get all rooms in the current organisation
+ *     tags:
+ *       - Rooms
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Rooms fetched successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 rooms:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       id:
+ *                         type: string
+ *                         format: uuid
+ *                       name:
+ *                         type: string
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Failed to fetch rooms
+ */
+
 // GET ALL ROOMS
 router.get("/", async (req: AuthRequest, res) => {
     try {

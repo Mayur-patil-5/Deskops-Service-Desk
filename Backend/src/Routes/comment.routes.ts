@@ -14,6 +14,54 @@ const createCommentSchema = z.object({
     content: z.string().trim().min(1).max(5000)
 });
 
+
+/**
+ * @openapi
+ * /api/v1/comments/{ticketId}:
+ *   post:
+ *     summary: Add a comment to a ticket
+ *     tags:
+ *       - Comments
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: ticketId
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *         description: ID of the ticket
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - content
+ *             properties:
+ *               content:
+ *                 type: string
+ *                 minLength: 1
+ *                 maxLength: 5000
+ *                 example: The technician has been notified.
+ *     responses:
+ *       201:
+ *         description: Comment added successfully
+ *       400:
+ *         description: Invalid ticket ID or comment content
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: User is not a member of this organisation
+ *       404:
+ *         description: Ticket not found
+ *       500:
+ *         description: Failed to add comment
+ */
+
+
 // Add comment to a ticket
 router.post("/:ticketId", async (req: AuthRequest, res) => {
     try {
@@ -92,6 +140,36 @@ router.post("/:ticketId", async (req: AuthRequest, res) => {
         });
     }
 });
+
+/**
+ * @openapi
+ * /api/v1/comments/{ticketId}:
+ *   get:
+ *     summary: Get all comments for a ticket
+ *     tags:
+ *       - Comments
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: ticketId
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *         description: ID of the ticket
+ *     responses:
+ *       200:
+ *         description: Comments fetched successfully
+ *       400:
+ *         description: Invalid ticket ID
+ *       401:
+ *         description: Unauthorized
+ *       404:
+ *         description: Ticket not found
+ *       500:
+ *         description: Failed to fetch comments
+ */
 
 // Get comments for a ticket
 router.get("/:ticketId", async (req: AuthRequest, res) => {

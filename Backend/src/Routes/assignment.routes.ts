@@ -13,6 +13,53 @@ const assignmentSchema = z.object({
     assignedToId: z.string().uuid()
 });
 
+/**
+ * @openapi
+ * /api/v1/assignments/{ticketId}/assign:
+ *   patch:
+ *     summary: Assign a ticket to an organisation member
+ *     tags:
+ *       - Assignments
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: ticketId
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *         description: ID of the ticket to assign
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - assignedToId
+ *             properties:
+ *               assignedToId:
+ *                 type: string
+ *                 format: uuid
+ *                 description: ID of the organisation member to assign
+ *     responses:
+ *       200:
+ *         description: Ticket assigned successfully
+ *       400:
+ *         description: Invalid ticket ID, assignee details, or assignee is not an organisation member
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: User is not a member of this organisation
+ *       404:
+ *         description: Ticket not found
+ *       409:
+ *         description: Ticket is already assigned
+ *       500:
+ *         description: Failed to assign ticket
+ */
+
 // ASSIGN TICKET
 router.patch("/:ticketId/assign", async (req: AuthRequest, res) => {
     try {

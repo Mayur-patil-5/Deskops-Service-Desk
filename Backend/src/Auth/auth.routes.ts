@@ -20,6 +20,50 @@ const registerSchema = z.object({
     organisationName: z.string().min(2)
 });
 
+
+/**
+ * @openapi
+ * /api/v1/auth/register:
+ *   post:
+ *     summary: Register a new user and organisation
+ *     tags:
+ *       - Authentication
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - name
+ *               - email
+ *               - password
+ *               - organisationName
+ *             properties:
+ *               name:
+ *                 type: string
+ *                 example: Mayur
+ *               email:
+ *                 type: string
+ *                 example: mayur@example.com
+ *               password:
+ *                 type: string
+ *                 example: password123
+ *               organisationName:
+ *                 type: string
+ *                 example: Dental Clinic
+ *     responses:
+ *       201:
+ *         description: Registration successful
+ *       400:
+ *         description: Invalid input
+ *       409:
+ *         description: Email already registered
+ *       500:
+ *         description: Registration failed
+ */
+
+
 // 2. Registration API
 router.post("/register", authLimiter, async (req, res) => {
     try {
@@ -124,6 +168,24 @@ router.post("/register", authLimiter, async (req, res) => {
     }
 });
 
+
+/**
+ * @openapi
+ * /api/v1/auth/me:
+ *   get:
+ *     summary: Get authenticated user profile
+ *     tags:
+ *       - Authentication
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: User authenticated successfully
+ *       401:
+ *         description: Unauthorized
+ */
+
+
 // Protected profile route
 router.get("/me", authMiddleware, (req: AuthRequest, res) => {
     return res.status(200).json({
@@ -132,6 +194,26 @@ router.get("/me", authMiddleware, (req: AuthRequest, res) => {
         user: req.user
     });
 });
+
+
+
+/**
+ * @openapi
+ * /api/v1/auth/admin-dashboard:
+ *   get:
+ *     summary: Access admin dashboard
+ *     tags:
+ *       - Authentication
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Admin dashboard accessed successfully
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Forbidden - Admin access required
+ */
 
 // Admin-only protected route
 router.get(
@@ -154,6 +236,44 @@ const loginSchema = z.object({
     email: z.string().email(),
     password: z.string().min(6)
 });
+
+
+
+/**
+ * @openapi
+ * /api/v1/auth/login:
+ *   post:
+ *     summary: Login user
+ *     tags:
+ *       - Authentication
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - email
+ *               - password
+ *             properties:
+ *               email:
+ *                 type: string
+ *                 example: mayur@example.com
+ *               password:
+ *                 type: string
+ *                 example: password123
+ *     responses:
+ *       200:
+ *         description: Login successful
+ *       400:
+ *         description: Invalid input
+ *       401:
+ *         description: Invalid email or password
+ *       403:
+ *         description: No organisation membership found
+ *       500:
+ *         description: Login failed
+ */
 
 // Login API
 router.post("/login", authLimiter, async (req, res) => {

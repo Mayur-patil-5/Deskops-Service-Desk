@@ -30,6 +30,62 @@ const uploadUrlSchema = z.object({
 const getMaxFileSize = () =>
     Number(process.env.MAX_ATTACHMENT_SIZE_BYTES || 5242880);
 
+/**
+ * @openapi
+ * /api/v1/attachments/tickets/{ticketId}/attachments/upload-url:
+ *   post:
+ *     summary: Generate a signed upload URL for a ticket attachment
+ *     tags:
+ *       - Attachments
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: ticketId
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *         description: ID of the ticket
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - fileName
+ *               - mimeType
+ *               - size
+ *             properties:
+ *               fileName:
+ *                 type: string
+ *                 maxLength: 255
+ *                 example: invoice.pdf
+ *               mimeType:
+ *                 type: string
+ *                 enum:
+ *                   - image/jpeg
+ *                   - image/png
+ *                   - image/webp
+ *                   - application/pdf
+ *               size:
+ *                 type: integer
+ *                 minimum: 1
+ *                 example: 102400
+ *     responses:
+ *       201:
+ *         description: Signed upload URL generated successfully
+ *       400:
+ *         description: Invalid file details or file exceeds size limit
+ *       401:
+ *         description: Unauthorized
+ *       404:
+ *         description: Ticket not found
+ *       500:
+ *         description: Could not generate upload URL
+ */
+
 // Generate signed upload URL
 router.post(
     "/tickets/:ticketId/attachments/upload-url",
@@ -133,6 +189,38 @@ router.post(
         }
     }
 );
+
+/**
+ * @openapi
+ * /api/v1/attachments/attachments/{attachmentId}/complete:
+ *   post:
+ *     summary: Verify an uploaded file and complete attachment processing
+ *     tags:
+ *       - Attachments
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: attachmentId
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *         description: ID of the attachment
+ *     responses:
+ *       200:
+ *         description: Attachment verified successfully
+ *       400:
+ *         description: Uploaded file not found, invalid size, or file type mismatch
+ *       401:
+ *         description: Unauthorized
+ *       404:
+ *         description: Attachment not found
+ *       503:
+ *         description: Attachment processing is temporarily unavailable
+ *       500:
+ *         description: Could not complete attachment upload
+ */
 
 // Verify uploaded file and complete attachment processing
 router.post(
@@ -257,6 +345,52 @@ router.post(
         }
     }
 );
+
+/**
+ * @openapi
+ * /api/v1/attachments/attachments/{attachmentId}/download-url:
+ *   get:
+ *     summary: Generate a signed download URL for a ready attachment
+ *     tags:
+ *       - Attachments
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: attachmentId
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *         description: ID of the attachment
+ *     responses:
+ *       200:
+ *         description: Signed download URL generated successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 downloadUrl:
+ *                   type: string
+ *                   format: uri
+ *                 thumbnailUrl:
+ *                   type: string
+ *                   format: uri
+ *                   nullable: true
+ *                 expiresIn:
+ *                   type: integer
+ *                   example: 60
+ *       401:
+ *         description: Unauthorized
+ *       404:
+ *         description: Attachment not found or not ready
+ *       500:
+ *         description: Could not generate download URL
+ */
 
 // Generate signed download URL for a READY attachment
 router.get(
