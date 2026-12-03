@@ -19,8 +19,19 @@ const app = express();
 
 app.use(helmet());
 
+const allowedOrigins = [
+    "http://localhost:5173",
+    "https://deskops-service-desk-zeta.vercel.app"
+];
+
 app.use(cors({
-    origin: process.env.CLIENT_URL,
+    origin: (origin, callback) => {
+        if (!origin || allowedOrigins.includes(origin)) {
+            callback(null, true);
+        } else {
+            callback(new Error("Not allowed by CORS"));
+        }
+    },
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
     allowedHeaders: ["Content-Type", "Authorization"],
     credentials: true
