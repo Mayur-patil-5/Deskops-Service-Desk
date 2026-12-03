@@ -538,11 +538,7 @@ function TicketDetails() {
           )}
         </div>
       </div>
-    </div>
-
-    
-
-    
+    </div>   
   );
 }
 
@@ -552,7 +548,6 @@ function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
-  const [updatingStatus, setUpdatingStatus] = useState(false);
   const [loading, setLoading] = useState(false);
 
   const handleLogin = async (event: FormEvent<HTMLFormElement>) => {
