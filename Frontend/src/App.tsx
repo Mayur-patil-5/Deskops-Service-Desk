@@ -325,7 +325,9 @@ function Dashboard() {
                 <h2>Recent tickets</h2>
                 <p>Monitor and manage your latest requests.</p>
               </div>
-              <button className="view-btn">View all tickets →</button>
+              <Link to="/tickets">
+                View all tickets
+              </Link>
             </div>
 
             <div className="table-wrap">
@@ -615,6 +617,123 @@ function Login() {
   );
 }
 
+
+function TicketsPage() {
+  const [tickets, setTickets] = useState<Ticket[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    const fetchTickets = async () => {
+      try {
+        const response = await api.get("/tickets");
+        setTickets(response.data.tickets || []);
+      } catch (error) {
+        console.error("Failed to fetch tickets:", error);
+        setError("Unable to load tickets. Please try again.");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchTickets();
+  }, []);
+
+  return (
+    <div className="app">
+      <main className="main">
+        <header className="topbar">
+          <div>
+            <Link to="/dashboard">Dashboard</Link> / Tickets
+          </div>
+        </header>
+
+        <section className="content">
+          <div className="welcome">
+            <div>
+              <p className="eyebrow">WORKSPACE</p>
+              <h1>All Tickets</h1>
+              <p>View and manage all service requests.</p>
+            </div>
+
+            <Link className="create-btn" to="/dashboard">
+              Back to Dashboard
+            </Link>
+          </div>
+
+          <section className="panel">
+            <div className="panel-header">
+              <div>
+                <h2>Tickets ({tickets.length})</h2>
+                <p>All tickets in your workspace.</p>
+              </div>
+            </div>
+
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>TICKET ID</th>
+                    <th>TITLE</th>
+                    <th>DESCRIPTION</th>
+                    <th>ROOM</th>
+                    <th>PRIORITY</th>
+                    <th>STATUS</th>
+                  </tr>
+                </thead>
+
+                <tbody>
+                  {loading ? (
+                    <tr>
+                      <td colSpan={6}>Loading tickets...</td>
+                    </tr>
+                  ) : error ? (
+                    <tr>
+                      <td colSpan={6}>{error}</td>
+                    </tr>
+                  ) : tickets.length === 0 ? (
+                    <tr>
+                      <td colSpan={6}>No tickets found.</td>
+                    </tr>
+                  ) : (
+                    tickets.map((ticket) => (
+                      <tr key={ticket.id} className="ticket-row">
+                        <td>{ticket.id.slice(0, 8)}</td>
+                        <td>
+                          <Link to={`/tickets/${ticket.id}`}>
+                            {ticket.title}
+                          </Link>
+                        </td>
+                        <td>{ticket.description}</td>
+                        <td>{ticket.room?.name || "—"}</td>
+                        <td>
+                          <span
+                            className={`priority ${(ticket.priority || "medium").toLowerCase()}`}
+                          >
+                            {ticket.priority || "N/A"}
+                          </span>
+                        </td>
+                        <td>
+                          <span
+                            className={`status ${ticket.status.toLowerCase().replace("_", "-")}`}
+                          >
+                            {ticket.status.replace("_", " ")}
+                          </span>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </section>
+      </main>
+    </div>
+  );
+}
+
+
 function App() {
   return (
     <BrowserRouter>
@@ -628,6 +747,15 @@ function App() {
           element={
             <ProtectedRoute>
               <Dashboard />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/tickets"
+          element={
+            <ProtectedRoute>
+              <TicketsPage />
             </ProtectedRoute>
           }
         />
