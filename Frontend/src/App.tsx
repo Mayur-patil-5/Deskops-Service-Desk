@@ -5,6 +5,7 @@ import api from "./api";
 import { useEffect } from "react";
 import { BrowserRouter, Routes, Route, Navigate, Link, useNavigate, useParams } from "react-router-dom";
 import "./App.css";
+import DemoDashboard from "./DemoDashboard";
 
 
 interface Ticket {
@@ -38,6 +39,9 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 
   return <>{children}</>;
 }
+
+
+
 
 
 function Dashboard() {
@@ -108,7 +112,7 @@ function Dashboard() {
   const handleLogout = () => {
     localStorage.removeItem("token");
     localStorage.removeItem("user");
-    navigate("/login");
+    navigate("/", { replace: true });
   };
 
   useEffect(() => {
@@ -609,6 +613,23 @@ function Login() {
           <button className="login-submit" type="submit" disabled={loading}>
             {loading ? "Signing in..." : "Sign in"}
           </button>
+          <button
+            type="button"
+            onClick={() => navigate("/")}
+            style={{
+              width: "100%",
+              padding: "12px",
+              marginTop: "12px",
+              background: "transparent",
+              border: "1px solid #d1d5db",
+              borderRadius: "8px",
+              cursor: "pointer",
+              color: "#374151",
+              fontWeight: "600"
+            }}
+          >
+            ← Back to Dashboard
+          </button>
         </form>
 
         <small>Secure service desk management</small>
@@ -733,13 +754,11 @@ function TicketsPage() {
   );
 }
 
-
 function App() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route path="/" element={<Navigate to="/login" replace />} />
-
+        <Route path="/" element={<DemoDashboard />} />
         <Route path="/login" element={<Login />} />
 
         <Route
@@ -768,10 +787,9 @@ function App() {
             </ProtectedRoute>
           }
         />
-
-        <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>
     </BrowserRouter>
   );
 }
+
 export default App;

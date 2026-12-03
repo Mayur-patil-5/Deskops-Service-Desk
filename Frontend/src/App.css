@@ -577,3 +577,12 @@ td:first-child { color: #7057ca; font-weight: 600; }
 .timeline-content small {
   color: #94a3b8;
 }
+.public-demo-note {
+  margin-top: 20px;
+  padding: 14px 18px;
+  background: #eeeaff;
+  color: #7057ca;
+  border-radius: 8px;
+  font-size: 12px;
+  line-height: 1.6;
+}
